@@ -92,6 +92,7 @@ const lookupForm = document.querySelector<HTMLFormElement>('#message-lookup-form
 const lookupInput = document.querySelector<HTMLInputElement>('#message-lookup-id')!
 const lookupStatus = document.querySelector<HTMLParagraphElement>('#message-lookup-status')!
 const conversationView = document.querySelector<HTMLDivElement>('#conversation')!
+const jumpToLatest = document.querySelector<HTMLButtonElement>('#jump-to-latest')!
 const welcome = document.querySelector<HTMLElement>('#welcome')!
 const messages = document.querySelector<HTMLOListElement>('#messages')!
 const form = document.querySelector<HTMLFormElement>('#message-form')!
@@ -128,7 +129,6 @@ const skillSettingsTitle = document.querySelector<HTMLElement>('#settings-skills
 const skillLibrary = setupSkillPicker(document.querySelector('#settings-skill-library')!, 'library')
 const onlineSkills = setupOnlineSkills((skill) => skillLibrary.upsert(skill))
 const onlineMcp = setupMcpCatalog(recordImportedMcpService, openMcpServiceEditor)
-const composerProjectName = document.querySelector<HTMLSpanElement>('#composer-project-name')!
 const composerMcpStatus = document.querySelector<HTMLParagraphElement>('#composer-mcp-status')!
 const composerTools = document.querySelector<HTMLButtonElement>('#composer-tools')!
 const composerToolsBadge = document.querySelector<HTMLSpanElement>('#composer-tools-badge')!
@@ -836,6 +836,12 @@ function isNearBottom(element: HTMLElement): boolean {
   return element.scrollHeight - element.scrollTop - element.clientHeight <= 48
 }
 
+function syncLatestMessageButton(): void {
+  // Keep the focused control available until the user acts or tabs away.
+  jumpToLatest.hidden = messages.hidden
+    || (isNearBottom(conversationView) && document.activeElement !== jumpToLatest)
+}
+
 const rawMarkdownMessageIds = new Set<string>()
 let pendingPreviewFrame: number | null = null
 
@@ -1123,8 +1129,6 @@ function renderConversationScope(): void {
   const name = currentProject?.name ?? '默认会话'
   conversationScope.textContent = name
   conversationScope.title = currentProject?.path ?? ''
-  composerProjectName.textContent = name
-  composerProjectName.title = name
 }
 
 function refreshContextBar(): void {
@@ -1218,7 +1222,8 @@ async function forkFromMessage(messageId: string): Promise<void> {
 
 function renderConversation(options: { preserveScroll?: boolean } = {}): void {
   cancelPendingPreviewRender()
-  const retainedScroll = (locatedMessageId !== null || options.preserveScroll) ? conversationView.scrollTop : null
+  const preserveScroll = options.preserveScroll ?? !isNearBottom(conversationView)
+  const retainedScroll = (locatedMessageId !== null || preserveScroll) ? conversationView.scrollTop : null
   const restoreLocatedFocus = document.activeElement instanceof HTMLElement
     && (document.activeElement.dataset.messageId === locatedMessageId
       || document.activeElement.querySelector('[data-message-id="' + CSS.escape(locatedMessageId ?? '') + '"]') !== null)
@@ -1349,6 +1354,7 @@ function renderConversation(options: { preserveScroll?: boolean } = {}): void {
 
   renderConversationScope()
   chatTitle.textContent = currentChat.title
+  chatTitle.title = currentChat.title
   welcome.hidden = items.length > 0 || currentChat.messages === null
   messages.hidden = items.length === 0
   messages.replaceChildren(...items)
@@ -1357,6 +1363,7 @@ function renderConversation(options: { preserveScroll?: boolean } = {}): void {
   composerMcpStatus.textContent = currentChat.mcpIssues?.join('\n') ?? ''
   composerMcpStatus.hidden = !currentChat.mcpIssues?.length
   conversationView.scrollTop = retainedScroll ?? conversationView.scrollHeight
+  syncLatestMessageButton()
   if (restoreLocatedFocus) messages.querySelector<HTMLElement>('[tabindex="-1"]')?.focus({ preventScroll: true })
 }
 
@@ -1713,6 +1720,7 @@ function selectConversation(chat: Conversation, project?: Project): void {
   forkTree.close()
   if (chat !== currentChat) {
     locatedMessageId = null
+    sessionTags.close()
     setLookupOpen(false)
     reviewGuide.clearRoute(true)
     workspaceDiffStatus = null
@@ -1736,7 +1744,7 @@ function selectConversation(chat: Conversation, project?: Project): void {
     void refreshArenaRuns(chat.id)
   }
   renderSidebar()
-  renderConversation()
+  renderConversation({ preserveScroll: false })
   syncComposer()
   syncWorkspacePanels()
   refreshContextBar()
@@ -2796,9 +2804,7 @@ async function removeChat(target: NonNullable<typeof chatMenuTarget>): Promise<v
   }
 }
 function setLookupOpen(open: boolean): void {
-  if (!open) sessionTags.close()
   lookupForm.hidden = !open
-  openLookup.hidden = open
   openLookup.setAttribute('aria-expanded', String(open))
   if (!open) {
     lookupForm.reset()
@@ -2817,8 +2823,10 @@ function dismissLookup(): void {
 }
 
 openLookup.addEventListener('click', () => {
-  setLookupOpen(true)
-  lookupInput.focus()
+  if (lookupForm.hidden) {
+    setLookupOpen(true)
+    lookupInput.focus()
+  } else dismissLookup()
 })
 closeLookup.addEventListener('click', dismissLookup)
 lookupInput.addEventListener('input', clearLookupStatus)
@@ -2836,14 +2844,13 @@ lookupForm.addEventListener('submit', (event) => {
     lookupStatus.textContent = currentChat.loading ? '正在加载会话，请稍后定位。'
       : !id ? '请输入消息 ID。' : '当前会话中找不到这条消息。'
     lookupInput.focus()
-    return
   }
-  clearLookupStatus()
 })
 
 function locateMessage(id: string): boolean {
   const target = messages.querySelector<HTMLElement>('[data-message-id="' + CSS.escape(id) + '"]')
   if (!target) return false
+  if (!lookupForm.hidden) setLookupOpen(false)
   const details = target.closest('details')
   if (details && !details.open) details.open = true
   const focusTarget = target.classList.contains('sr-only') ? (target.parentElement ?? target) : target
@@ -2852,8 +2859,24 @@ function locateMessage(id: string): boolean {
   focusTarget.tabIndex = -1
   focusTarget.focus({ preventScroll: true })
   focusTarget.scrollIntoView({ block: 'center', inline: 'nearest' })
+  syncLatestMessageButton()
   return true
 }
+conversationView.addEventListener('scroll', syncLatestMessageButton, { passive: true })
+const latestMessageObserver = new ResizeObserver(syncLatestMessageButton)
+latestMessageObserver.observe(conversationView)
+latestMessageObserver.observe(messages)
+jumpToLatest.addEventListener('blur', () => {
+  jumpToLatest.hidden = messages.hidden || isNearBottom(conversationView)
+})
+jumpToLatest.addEventListener('click', () => {
+  locatedMessageId = null
+  messages.querySelector('[tabindex="-1"]')?.removeAttribute('tabindex')
+  conversationView.scrollTop = conversationView.scrollHeight
+  messageInput.focus({ preventScroll: true })
+  syncLatestMessageButton()
+})
+
 search.addEventListener('input', () => {
   collapsedSearchProjects.clear()
   renderSidebar()
@@ -2895,6 +2918,7 @@ for (const suggestion of document.querySelectorAll<HTMLButtonElement>('[data-pro
     currentChat.draft = messageInput.value
     syncComposer()
     messageInput.focus()
+    messageInput.setSelectionRange(messageInput.value.length, messageInput.value.length)
   })
 }
 
@@ -2903,9 +2927,9 @@ messageInput.addEventListener('input', () => {
   syncComposer()
 })
 messageInput.addEventListener('keydown', (event) => {
-  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && event.keyCode !== 229) {
     event.preventDefault()
-    form.requestSubmit()
+    if (!event.repeat && !sendButton.disabled) form.requestSubmit()
   }
 })
 async function sendCurrentMessage(retryMessageId?: string): Promise<void> {
@@ -2959,7 +2983,7 @@ async function sendCurrentMessage(retryMessageId?: string): Promise<void> {
   }
   chat.error = undefined
   chat.mcpIssues = undefined
-  renderConversation()
+  renderConversation({ preserveScroll: false })
   syncComposer()
   announcements.textContent = '正在等待模型回复'
   messageInput.focus()

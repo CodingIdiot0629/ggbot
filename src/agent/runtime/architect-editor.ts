@@ -26,6 +26,7 @@ import { readSkillTool, skillPage } from '../skills/skill-tool.ts'
 import type { SkillCandidate } from '../skills/skills.ts'
 import { agentToolNames } from '../subagents/agent-tool.ts'
 import { toolError, type ExternalTool, type ToolDefinition, type ToolOutcome, type ToolRegistry } from '../tools/tool-registry.ts'
+import { webToolNames } from '../tools/web-tools.ts'
 import { normalizeLf } from '../tools/workspace-fs.ts'
 import { workspaceReadToolNames, workspaceWriteToolNames } from '../tools/workspace-tools.ts'
 
@@ -65,6 +66,7 @@ export interface ArchitectEditorRunParams {
 
 export const architectReadOnlyToolNames: ReadonlySet<string> = new Set([
   ...workspaceReadToolNames,
+  ...webToolNames,
   'get_session_message',
   'search_session_messages',
   readSkillTool,

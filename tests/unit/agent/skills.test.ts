@@ -52,6 +52,7 @@ test('ordinary and fork children use the worktree Skill scope and resume with re
   git('init', '-q')
   git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-q', '--allow-empty', '-m', 'fixture')
   git('worktree', 'add', '-q', '--detach', worktree)
+  const canonicalWorktree = await realpath(worktree)
   const skillsDirectory = join(worktree, '.agents', 'skills')
   await makeSkill(skillsDirectory, 'worktree-skill')
   const call = (id: string, name: string, args: object) => ({ id, name, arguments: JSON.stringify(args) })
@@ -65,7 +66,7 @@ test('ordinary and fork children use the worktree Skill scope and resume with re
     async reply(messages, options) {
       const prompt = messages.findLast(({ role }) => role === 'user')?.text
       if (prompt === 'ordinary' || prompt === 'fork') {
-        assert.ok(options!.context!.prefix.includes(JSON.stringify(worktree)))
+        assert.ok(options!.context!.prefix.includes(JSON.stringify(canonicalWorktree)))
         assert.ok(options!.tools.some(({ name }) => name === 'read_skill'))
         const skill = candidates(options!.context!.prefix).find(({ name }: { name: string }) => name === 'worktree-skill')
         assert.ok(skill)

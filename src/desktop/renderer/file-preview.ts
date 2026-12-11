@@ -54,19 +54,14 @@ const defaultPreviewWidth = 440
 const minPreviewWidth = 280
 const maxPreviewWidth = 920
 
-function clampWidth(width: number): number {
-  const viewportMax = Math.max(minPreviewWidth, Math.min(maxPreviewWidth, window.innerWidth - 360))
-  return Math.round(Math.max(minPreviewWidth, Math.min(viewportMax, width)))
-}
-
 function loadSavedWidth(): number {
   try {
     const raw = Number(localStorage.getItem(widthStorageKey))
-    if (Number.isFinite(raw) && raw >= minPreviewWidth) return clampWidth(raw)
+    if (Number.isFinite(raw) && raw >= minPreviewWidth) return Math.min(raw, maxPreviewWidth)
   } catch {
     // Ignore storage read errors.
   }
-  return clampWidth(defaultPreviewWidth)
+  return defaultPreviewWidth
 }
 
 function loadSavedWrap(): boolean {
@@ -133,6 +128,7 @@ export function setupFilePreview(callbacks: {
   const diffContainer = document.querySelector<HTMLElement>('#file-preview-diff')!
 
   const overlayQuery = window.matchMedia('(max-width: 1020px)')
+  const sidebar = document.querySelector<HTMLElement>('#sidebar')!
 
   let context: FilePreviewWorkspaceContext = {
     sessionId: null,
@@ -155,20 +151,26 @@ export function setupFilePreview(callbacks: {
   let diffMode = false
   let currentError: string | null = null
   let loadRevision = 0
-  let previewWidth = loadSavedWidth()
+  let preferredWidth = loadSavedWidth()
+  let previewWidth = preferredWidth
   let wordWrap = loadSavedWrap()
   let imageActualSize = false
   let copyTimer: number | undefined
 
   function applyWidth(width: number, persist = false): void {
-    previewWidth = clampWidth(width)
+    const availableWidth = overlayQuery.matches
+      ? window.innerWidth - 24
+      : window.innerWidth - sidebar.offsetWidth - 360
+    const limit = Math.max(minPreviewWidth, Math.min(maxPreviewWidth, availableWidth))
+    previewWidth = Math.round(Math.max(minPreviewWidth, Math.min(limit, width)))
     workspaceEl.style.setProperty('--preview-width', previewWidth + 'px')
     resizer.setAttribute('aria-valuenow', String(previewWidth))
     resizer.setAttribute('aria-valuemin', String(minPreviewWidth))
-    resizer.setAttribute('aria-valuemax', String(maxPreviewWidth))
+    resizer.setAttribute('aria-valuemax', String(limit))
     if (persist) {
+      preferredWidth = previewWidth
       try {
-        localStorage.setItem(widthStorageKey, String(previewWidth))
+        localStorage.setItem(widthStorageKey, String(preferredWidth))
       } catch {
         // Ignore storage write errors.
       }
@@ -814,9 +816,10 @@ export function setupFilePreview(callbacks: {
   })
 
   window.addEventListener('resize', () => {
-    applyWidth(previewWidth)
+    applyWidth(preferredWidth)
     syncOpenState()
   })
+  new ResizeObserver(() => applyWidth(preferredWidth)).observe(sidebar)
   overlayQuery.addEventListener('change', syncOpenState)
 
   toggleButton.addEventListener('click', () => {

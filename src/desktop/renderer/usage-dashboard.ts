@@ -42,6 +42,8 @@ export function setupUsageDashboard(): UsageDashboardController {
   const kpiGrid = document.querySelector<HTMLElement>('#usage-kpi-grid')!
   const chartHost = document.querySelector<HTMLElement>('#usage-trend-chart')!
   const chartTooltip = document.querySelector<HTMLElement>('#usage-chart-tooltip')!
+  const chartTooltipDate = chartTooltip.querySelector('strong')!
+  const chartTooltipDetails = chartTooltip.querySelector('span')!
   const projectTableBody = document.querySelector<HTMLElement>('#usage-project-rows')!
   const projectEmpty = document.querySelector<HTMLParagraphElement>('#usage-project-empty')!
   const modelTableBody = document.querySelector<HTMLElement>('#usage-model-rows')!
@@ -184,12 +186,12 @@ export function setupUsageDashboard(): UsageDashboardController {
 
       const g = createSvgElement('g', { class: 'usage-bar-group' })
 
-      // Hit area
+      // Include the date label in the hover target.
       const hit = createSvgElement('rect', {
         x: padLeft + slotW * idx,
         y: padTop,
         width: slotW,
-        height: plotH,
+        height: height - padTop,
         class: 'usage-bar-hit',
       })
       g.append(hit)
@@ -227,11 +229,15 @@ export function setupUsageDashboard(): UsageDashboardController {
         svg.append(xLabel)
       }
 
-      const showTip = () => {
+      g.addEventListener('mouseenter', () => {
+        const chart = chartHost.getBoundingClientRect()
+        const slot = hit.getBoundingClientRect()
+        const center = slot.left + slot.width / 2 - chart.left
+        chartTooltip.style.setProperty('--usage-tooltip-x', `${100 * center / chart.width}%`)
+        chartTooltipDate.textContent = `${pt.date} · 总计 ${formatTokenCount(pt.totalTokens)}`
+        chartTooltipDetails.textContent = `输入 ${formatTokenCount(pt.inputTokens)} · 缓存 ${formatTokenCount(pt.cachedTokens)} · 输出 ${formatTokenCount(pt.outputTokens)} · ${pt.requestCount} 次请求 · 费用 ${formatUsd(pt.costUsd)}`
         chartTooltip.hidden = false
-        chartTooltip.textContent = `${pt.date} · 总计 ${formatTokenCount(pt.totalTokens)}（输入 ${formatTokenCount(pt.inputTokens)}，缓存 ${formatTokenCount(pt.cachedTokens)}，输出 ${formatTokenCount(pt.outputTokens)}）· ${pt.requestCount} 次请求 · 费用 ${formatUsd(pt.costUsd)}`
-      }
-      g.addEventListener('mouseenter', showTip)
+      })
       g.addEventListener('mouseleave', () => { chartTooltip.hidden = true })
       svg.append(g)
     })

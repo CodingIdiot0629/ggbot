@@ -43,6 +43,9 @@
       <symbol id="icon-folder-plus" viewBox="0 0 24 24">
         <path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M12 10.5v5M9.5 13h5"/>
       </symbol>
+      <symbol id="icon-tools" viewBox="0 0 24 24">
+        <rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M4 12h16m-10 0v2h4v-2"/>
+      </symbol>
       <symbol id="icon-tasks" viewBox="0 0 24 24">
         <path d="m3 7 2 2 3-3m-5 9 2 2 3-3m4-6h8m-8 8h8"/>
       </symbol>
@@ -146,10 +149,16 @@
         </div>
 
         <div class="sidebar-pane" id="sidebar-chats-pane" role="tabpanel" aria-labelledby="sidebar-tab-chats">
-          <button class="new-project" id="new-project" type="button" aria-haspopup="dialog">
-            <svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg>
-            新建项目
-          </button>
+          <div class="sidebar-create-actions">
+            <button class="primary-button" id="new-chat" type="button">
+              <svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg>
+              新建对话
+            </button>
+            <button class="secondary-button" id="new-project" type="button" aria-haspopup="dialog">
+              <svg class="icon" aria-hidden="true"><use href="#icon-folder-plus"/></svg>
+              新建项目
+            </button>
+          </div>
 
           <p class="sidebar-error" id="project-error" role="alert" hidden></p>
 
@@ -161,13 +170,7 @@
 
           <nav class="history" aria-label="项目与对话">
             <section class="sidebar-section" aria-labelledby="default-chat-heading">
-              <div class="section-heading">
-                <h2 id="default-chat-heading">默认会话</h2>
-                <button class="section-action" id="new-chat" type="button">
-                  <svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg>
-                  新建对话
-                </button>
-              </div>
+              <h2 id="default-chat-heading">默认会话</h2>
               <ul id="default-chat-list"></ul>
               <p class="sidebar-empty" id="default-chat-empty">暂无普通会话</p>
               <p class="sidebar-error" id="default-chat-error" role="status" hidden></p>
@@ -306,12 +309,10 @@
             <svg class="icon" aria-hidden="true"><use href="#icon-menu"/></svg>
           </button>
           <div class="breadcrumb">
-            <span>工作台</span><span aria-hidden="true">/</span>
             <span class="breadcrumb-scope" id="conversation-scope">默认会话</span>
-            <span aria-hidden="true">/</span>
             <strong id="chat-title">新对话</strong>
           </div>
-          <button class="secondary-button fork-tree-trigger" id="open-fork-tree" type="button" aria-controls="fork-tree-popover" aria-expanded="false" hidden>
+          <button class="secondary-button fork-tree-trigger" id="open-fork-tree" type="button" aria-label="会话分支树" title="会话分支树" aria-controls="fork-tree-popover" aria-expanded="false" hidden>
             <svg class="icon" aria-hidden="true"><use href="#icon-fork"/></svg>
             <span>分支树</span>
             <span class="fork-tree-badge" id="fork-tree-count" hidden></span>
@@ -329,20 +330,12 @@
             <p class="fork-tree-empty" id="fork-tree-empty" hidden>在任意对话消息上点击「从此处分叉」，即可探索不同思路并在此对比切换。</p>
             <div class="fork-tree-stage" id="fork-tree-stage"></div>
           </section>
-          <button class="secondary-button" id="open-message-lookup" type="button" aria-controls="message-lookup-form" aria-expanded="false">查消息 ID</button>
-          <form class="message-lookup" id="message-lookup-form" aria-label="按 ID 定位消息" hidden>
-            <div class="message-lookup-field">
-              <input id="message-lookup-id" name="id" aria-label="消息 ID" aria-describedby="message-lookup-status" placeholder="消息 ID" autocomplete="off" spellcheck="false" maxlength="1024" required>
-              <button class="icon-button session-tags-trigger" id="open-session-tags" type="button" popovertarget="session-tags" aria-label="会话标签" title="会话标签">
-                <svg class="icon" aria-hidden="true"><use href="#icon-note"/></svg>
-              </button>
-            </div>
-            <button class="secondary-button" type="submit">定位</button>
-            <button class="icon-button" id="close-message-lookup" type="button" aria-label="收起消息定位">
-              <svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg>
-            </button>
-            <p class="message-lookup-status" id="message-lookup-status" role="status"></p>
-          </form>
+          <button class="icon-button" id="open-message-lookup" type="button" aria-controls="message-lookup-form" aria-expanded="false" aria-label="按消息 ID 定位" title="按消息 ID 定位">
+            <svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg>
+          </button>
+          <button class="icon-button" id="open-session-tags" type="button" popovertarget="session-tags" aria-label="会话标签" title="会话标签">
+            <svg class="icon" aria-hidden="true"><use href="#icon-note"/></svg>
+          </button>
           <section class="session-tags" id="session-tags" popover aria-labelledby="session-tags-title">
             <div class="session-tags-heading">
               <h2 id="session-tags-title">会话标签</h2>
@@ -370,6 +363,15 @@
           <button class="icon-button preview-toggle" id="toggle-file-preview" type="button" aria-label="切换文件预览侧栏" aria-controls="file-preview-pane" aria-expanded="false" title="文件预览">
             <svg class="icon" aria-hidden="true"><use href="#icon-panel-right"/></svg>
           </button>
+          <form class="message-lookup" id="message-lookup-form" aria-label="按 ID 定位消息" hidden>
+            <label for="message-lookup-id">消息 ID</label>
+            <input id="message-lookup-id" name="id" aria-describedby="message-lookup-status" autocomplete="off" spellcheck="false" maxlength="1024" required>
+            <button class="secondary-button" type="submit">定位</button>
+            <button class="icon-button" id="close-message-lookup" type="button" aria-label="收起消息定位">
+              <svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg>
+            </button>
+            <p class="message-lookup-status" id="message-lookup-status" role="status"></p>
+          </form>
         </header>
 
         <div class="conversation" id="conversation">
@@ -450,7 +452,7 @@
               <p class="context-pop-status" id="context-pop-status" role="status"></p>
             </section>
             <form class="composer" id="message-form">
-              <textarea id="message-input" rows="2" placeholder="输入消息…" aria-label="消息" aria-describedby="composer-project-name composer-hint"></textarea>
+              <textarea id="message-input" rows="2" placeholder="输入消息…" aria-label="消息" aria-describedby="conversation-scope composer-hint"></textarea>
               <div class="composer-actions">
                 <button class="model-button composer-model-trigger" id="composer-model" type="button" popovertarget="composer-model-menu" disabled>
                   <span id="composer-model-name">选择模型</span>
@@ -465,10 +467,6 @@
                   <svg class="icon" aria-hidden="true"><use href="#icon-settings"/></svg>
                   配置模型
                 </a>
-                <span class="composer-project">
-                  <svg class="icon" aria-hidden="true"><use href="#icon-folder"/></svg>
-                  <span id="composer-project-name">默认会话</span>
-                </span>
                 <button type="button" class="model-button composer-mode-trigger" id="composer-mode" popovertarget="composer-mode-menu" aria-haspopup="dialog" title="执行模式：常规 / 分工 / 双模型赛马">
                   <svg class="icon" aria-hidden="true"><use href="#icon-collab"/></svg>
                   <span id="composer-mode-label">常规模式</span>
@@ -683,14 +681,22 @@
                   <span id="composer-approval-label">人工审批</span>
                 </button>
                 <div class="composer-approval-menu" id="composer-approval-menu" popover aria-label="选择审批模式"></div>
+              </div>
+              <div class="composer-submit">
                 <button class="secondary-button" id="stop-turn" type="button" hidden>停止</button>
-                <button class="send-button" id="send-message" type="submit" aria-label="发送消息" disabled>
+                <button class="send-button" id="send-message" type="submit" aria-label="发送消息" title="发送消息 (Enter)" disabled>
                   <svg class="icon" aria-hidden="true"><use href="#icon-send"/></svg>
                 </button>
               </div>
             </form>
             <p class="composer-hint mcp-status" id="composer-mcp-status" role="status" hidden></p>
-            <p class="composer-hint" id="composer-hint">Enter 发送 · Shift + Enter 换行</p>
+            <div class="composer-meta">
+              <p class="composer-hint" id="composer-hint">Enter 发送 · Shift + Enter 换行</p>
+              <button class="latest-message-button" id="jump-to-latest" type="button" hidden>
+                <svg class="icon" aria-hidden="true"><use href="#icon-send"/></svg>
+                回到最新消息
+              </button>
+            </div>
             <p class="sr-only" id="announcements" role="status"></p>
           </div>
         </footer>
@@ -1300,8 +1306,13 @@
                 <span><i class="usage-legend-dot is-output"></i>输出</span>
               </div>
             </div>
-            <div class="usage-trend-chart" id="usage-trend-chart"></div>
-            <p class="usage-chart-tooltip" id="usage-chart-tooltip" hidden></p>
+            <div class="usage-chart-stage">
+              <div class="usage-trend-chart" id="usage-trend-chart"></div>
+              <p class="usage-chart-tooltip" id="usage-chart-tooltip" hidden>
+                <strong></strong>
+                <span></span>
+              </p>
+            </div>
           </section>
           <div class="usage-tables-grid">
             <section class="usage-card" aria-labelledby="usage-project-heading">
