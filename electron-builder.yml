@@ -1,0 +1,16 @@
+appId: io.github.codingidiot0629.ggbot
+productName: ggbot
+
+directories:
+  output: dist/installers
+
+files:
+  - 'dist/desktop/**/*'
+
+win:
+  target: nsis
+
+nsis:
+  oneClick: true
+  perMachine: false
+  artifactName: 'ggbot-Setup-${version}-x64.${ext}'

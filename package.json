@@ -1,6 +1,6 @@
 {
   "name": "ggbot",
-  "version": "0.1.0",
+  "version": "0.1.0-beta.1",
   "private": true,
   "type": "module",
   "main": "dist/desktop/main/bootstrap.js",
@@ -12,12 +12,14 @@
     "build": "npm run typecheck && node scripts/build-desktop.ts",
     "start": "npm run build && electron .",
     "test": "npm run test:agent",
-    "test:agent": "node --test \"tests/unit/agent/**/*.test.ts\""
+    "test:agent": "node --test \"tests/unit/agent/**/*.test.ts\"",
+    "package:win": "npm run build && electron-builder --config electron-builder.yml --win --x64 --publish never"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
     "@types/yauzl": "^3.4.0",
     "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
     "typescript": "^6.0.0"
   },
@@ -34,5 +36,7 @@
     "pdfjs-dist": "^6.5.438",
     "yaml": "^2.9.1",
     "yauzl": "^3.4.0"
-  }
+  },
+  "description": "桌面编程助手",
+  "author": "CodingIdiot0629"
 }
